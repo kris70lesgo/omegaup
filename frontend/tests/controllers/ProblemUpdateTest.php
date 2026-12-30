@@ -936,6 +936,45 @@ class ProblemUpdateTest extends \OmegaUp\Test\ControllerTestCase {
     }
 
     /**
+     * Tests removal of a tag longer than an alias.
+     */
+    public function testRemoveLongTag() {
+        $problemData = \OmegaUp\Test\Factories\Problem::createProblem();
+        $login = self::login($problemData['author']);
+        $tagName = 'problemTopicBreadthDepthFirstSearch';
+        $tag = \OmegaUp\DAO\Tags::getByName($tagName);
+        if (is_null($tag)) {
+            $tag = new \OmegaUp\DAO\VO\Tags([
+                'name' => $tagName,
+                'public' => true,
+            ]);
+            \OmegaUp\DAO\Tags::create($tag);
+        }
+        \OmegaUp\DAO\ProblemsTags::replace(new \OmegaUp\DAO\VO\ProblemsTags([
+            'problem_id' => $problemData['problem']->problem_id,
+            'tag_id' => $tag->tag_id,
+            'source' => 'owner',
+        ]));
+
+        $request = [
+            'auth_token' => $login->auth_token,
+            'problem_alias' => $problemData['problem']->alias,
+        ];
+        $tags = \OmegaUp\Controllers\Problem::apiTags(
+            new \OmegaUp\Request($request)
+        )['tags'];
+        $this->assertContains($tagName, array_column($tags, 'name'));
+
+        \OmegaUp\Controllers\Problem::apiRemoveTag(new \OmegaUp\Request(
+            $request + ['name' => $tagName]
+        ));
+        $tags = \OmegaUp\Controllers\Problem::apiTags(
+            new \OmegaUp\Request($request)
+        )['tags'];
+        $this->assertNotContains($tagName, array_column($tags, 'name'));
+    }
+
+    /**
      * Tests tag operations.
      */
     public function testTags() {

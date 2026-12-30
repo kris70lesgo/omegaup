@@ -1065,7 +1065,8 @@ class Problem extends \OmegaUp\Controllers\Controller {
         );
         $tagName = $r->ensureString(
             'name',
-            fn (string $name) => \OmegaUp\Validators::alias($name)
+            // Tags can be up to 75 characters in the Tags table.
+            fn (string $name) => \OmegaUp\Validators::alias($name, 75)
         );
 
         $problem = \OmegaUp\DAO\Problems::getByAlias($problemAlias);
