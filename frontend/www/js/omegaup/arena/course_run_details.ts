@@ -8,9 +8,15 @@ export function createCourseRunDetailsLoader() {
   ): Promise<void> {
     const request = ++latestRequest;
     clear();
-    const details = await fetch();
-    if (request === latestRequest) {
-      show(details);
+    try {
+      const details = await fetch();
+      if (request === latestRequest) {
+        show(details);
+      }
+    } catch (error) {
+      if (request === latestRequest) {
+        throw error;
+      }
     }
   };
 }

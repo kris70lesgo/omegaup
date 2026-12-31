@@ -42,4 +42,32 @@ describe('course run details', () => {
     await firstResult;
     expect(show.mock.calls).toEqual([['second']]);
   });
+  it('ignores an older failure but reports the latest failure', async () => {
+    const load = createCourseRunDetailsLoader();
+    let rejectFirst: (reason: Error) => void = () => {};
+    const first = new Promise<string>((_, reject) => {
+      rejectFirst = reject;
+    });
+    const firstResult = load(
+      () => {},
+      () => first,
+      () => {},
+    );
+    await load(
+      () => {},
+      () => Promise.resolve('second'),
+      () => {},
+    );
+    rejectFirst(new Error('old failure'));
+    await expect(firstResult).resolves.toBeUndefined();
+
+    const error = new Error('latest failure');
+    await expect(
+      load(
+        () => {},
+        () => Promise.reject(error),
+        () => {},
+      ),
+    ).rejects.toBe(error);
+  });
 });
