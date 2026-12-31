@@ -2,6 +2,7 @@ import { OmegaUp } from '../omegaup';
 import { types } from '../api_types';
 import * as time from '../time';
 import * as api from '../api';
+import { createCourseRunDetailsLoader } from './course_run_details';
 import * as ui from '../ui';
 import T from '../lang';
 
@@ -65,6 +66,16 @@ OmegaUp.on('ready', async () => {
   let problemDetails: null | types.ProblemDetails = null;
   let feedbackMap: Map<number, ArenaCourseFeedback> = new Map();
   let feedbackThreadMap: Map<number, ArenaCourseFeedback> = new Map();
+  const loadRunDetails = createCourseRunDetailsLoader();
+  const clearRunDetails = (target: {
+    runDetailsData: types.RunDetails | null;
+    feedbackMap: Map<number, ArenaCourseFeedback>;
+    feedbackThreadMap: Map<number, ArenaCourseFeedback>;
+  }) => {
+    target.runDetailsData = null;
+    target.feedbackMap = new Map();
+    target.feedbackThreadMap = new Map();
+  };
   try {
     ({ runDetails, problemDetails } = await getProblemAndRunDetails({
       problems: payload.currentAssignment.problems,
@@ -209,8 +220,10 @@ OmegaUp.on('ready', async () => {
               .catch(ui.apiError);
           },
           'show-run': (request: SubmissionRequest) => {
-            api.Run.details({ run_alias: request.guid })
-              .then((runDetails) => {
+            loadRunDetails(
+              () => clearRunDetails(this),
+              () => api.Run.details({ run_alias: request.guid }),
+              (runDetails) => {
                 this.runDetailsData = showSubmission({ request, runDetails });
 
                 ({ feedbackMap, feedbackThreadMap } = getFeedbackMap(
@@ -222,14 +235,14 @@ OmegaUp.on('ready', async () => {
                 if (request.hash) {
                   window.location.hash = request.hash;
                 }
-              })
-              .catch((run) => {
-                submitRunFailed({
-                  error: run.error,
-                  errorname: run.errorname,
-                  run,
-                });
+              },
+            ).catch((run) => {
+              submitRunFailed({
+                error: run.error,
+                errorname: run.errorname,
+                run,
               });
+            });
           },
           'execute-run': ({
             target,
@@ -685,8 +698,10 @@ OmegaUp.on('ready', async () => {
       component.activeProblem = problem;
 
       const hash = `#problems/${problem.alias}/show-run:${guid}`;
-      api.Run.details({ run_alias: guid })
-        .then((runDetails) => {
+      loadRunDetails(
+        () => clearRunDetails(arenaCourse),
+        () => api.Run.details({ run_alias: guid }),
+        (runDetails) => {
           arenaCourse.runDetailsData = showSubmission({
             request: {
               guid,
@@ -706,14 +721,14 @@ OmegaUp.on('ready', async () => {
           if (hash) {
             window.location.hash = hash;
           }
-        })
-        .catch((run) => {
-          submitRunFailed({
-            error: run.error,
-            errorname: run.errorname,
-            run,
-          });
+        },
+      ).catch((run) => {
+        submitRunFailed({
+          error: run.error,
+          errorname: run.errorname,
+          run,
         });
+      });
       component.currentPopupDisplayed = PopupDisplayed.RunDetails;
     }
   });
