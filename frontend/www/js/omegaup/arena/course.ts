@@ -27,6 +27,8 @@ import {
 import { EventsSocket } from './events_socket';
 import clarificationStore from './clarificationsStore';
 import socketStore from './socketStore';
+import rankingStore from './rankingStore';
+import { courseScoreboard } from './course_scoreboard';
 import { myRunsStore, RunFilters, runsStore } from './runsStore';
 import {
   ArenaCourseFeedback,
@@ -38,6 +40,10 @@ OmegaUp.on('ready', async () => {
 
   const commonPayload = types.payloadParsers.CommonPayload();
   const payload = types.payloadParsers.AssignmentDetailsPayload();
+  if (payload.scoreboard) {
+    rankingStore.commit('updateRanking', payload.scoreboard.ranking);
+    rankingStore.commit('updateLastTimeUpdated', payload.scoreboard.time);
+  }
   const [locationHash] = window.location.hash.substring(1).split('/');
 
   const courseAdmin = Boolean(
@@ -129,7 +135,7 @@ OmegaUp.on('ready', async () => {
           problemAlias: this.problemAlias,
           problems: this.problems,
           popupDisplayed: this.popupDisplayed,
-          scoreboard: payload.scoreboard,
+          scoreboard: courseScoreboard(payload.scoreboard, rankingStore.state),
           showNewClarificationPopup: this.showNewClarificationPopup,
           showRanking: payload.showRanking,
           activeTab,
